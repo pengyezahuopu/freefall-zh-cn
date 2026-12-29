@@ -67,6 +67,18 @@ git pull                             # 跟进本仓库的汉化更新
 
 > 官方应用内的“检查更新”不会覆盖中文版：本仓库不接官方更新通道。升级请用上面的脚本或重新下载本仓库 Release。
 
+## 维护者发布（tag 与手动兜底）
+
+- 推送形如 `v0.4.0-zh.2` 的 tag 会触发 `.github/workflows/release.yml`：macOS runner 上跑校验 → `scripts/build_dmg.sh` → 打包 `Freefall-<version>-macOS-arm64.dmg` 与 `SHA256SUMS` → 创建 Release。
+- 若 Actions 的 macOS runner 排队超时或不可用，可本地兜底（产物与 CI 相同）：
+
+```sh
+scripts/build_dmg.sh
+mkdir -p release && cp dist/Freefall.dmg "release/Freefall-0.4.0-zh.2-macOS-arm64.dmg"
+(cd release && shasum -a 256 *.dmg > SHA256SUMS)
+gh release create v0.4.0-zh.2 release/* --title "Freefall 0.4.0-zh.2 简体中文版（macOS）" --notes-file NOTES.md
+```
+
 ## 首次使用提示（中文环境）
 
 1. 引导页先点 **见它怎么工作：试试 “scroll down”**，不需要 Key 和权限；再按引导授“屏幕录制 / 辅助功能 / 麦克风”。
