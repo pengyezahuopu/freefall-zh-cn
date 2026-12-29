@@ -21,6 +21,8 @@ struct SettingsView: View {
     }
 
     @ObservedObject var state: AppState
+    /// The pane shown first; only `--shot settings-<pane>` passes one.
+    var shotPane: Pane?
     @ViewState var pane: Pane? = .general
     @StateObject var mic = MicrophonePermission()
     @StateObject var appNotes = AppNotesModel()
@@ -34,7 +36,7 @@ struct SettingsView: View {
         NavigationSplitView {
             List(Pane.allCases, selection: $pane) { p in
                 Label {
-                    Text(p.rawValue).font(T.body)
+                    Text(L(p.rawValue)).font(T.body)
                 } icon: {
                     Image(systemName: p.icon.0).font(.system(size: 10, weight: .semibold)).foregroundStyle(.white)
                         .frame(width: 20, height: 20)
@@ -58,13 +60,14 @@ struct SettingsView: View {
             .formStyle(.grouped)
             .toggleStyle(CanopySwitch())
             .safeAreaInset(edge: .top, spacing: 0) {
-                Text((pane ?? .general).rawValue).font(T.title).foregroundStyle(P.ink)
+                Text(L((pane ?? .general).rawValue)).font(T.title).foregroundStyle(P.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 20).padding(.top, 14)
             }
         }
         .tint(P.canopy)
         .frame(width: 700, height: 520)
+        .onAppear { if let shotPane { pane = shotPane } }
     }
 
     var general: some View {
@@ -131,7 +134,7 @@ struct SettingsView: View {
             }
             Stepper(value: $state.countdown, in: 1...10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    HStack { Text("Countdown"); Spacer(); Text("\(state.countdown) s").font(T.mono.monospacedDigit()).foregroundStyle(P.ink2) }
+                    HStack { Text("Countdown"); Spacer(); Text(String(format: L("%d s"), state.countdown)).font(T.mono.monospacedDigit()).foregroundStyle(P.ink2) }
                     Text("How long a confirmation waits. If you don't choose Now, Freefall does not do it.").font(T.callout).foregroundStyle(P.ink2)
                 }
             }
@@ -144,10 +147,10 @@ struct SettingsView: View {
             LabeledContent("Stop") { Text("Esc twice, always on").foregroundStyle(P.ink2) }
             VStack(alignment: .leading, spacing: 4) {
                 Picker("Pointer tolerance", selection: $state.pointerTolerance) {
-                    ForEach(PointerTolerance.allCases, id: \.self) { Text($0.title).tag($0) }
+                    ForEach(PointerTolerance.allCases, id: \.self) { Text(L($0.title)).tag($0) }
                 }
                 .pickerStyle(.segmented)
-                Text(state.pointerTolerance.note + " Used in Drive and Dry-run.").font(T.callout).foregroundStyle(P.ink2)
+                Text(L(state.pointerTolerance.note + " Used in Drive and Dry-run.")).font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }
@@ -165,7 +168,7 @@ struct SettingsView: View {
                 Label(remote, systemImage: "network").font(T.callout).foregroundStyle(P.ink)
             }
             if let note = state.brainNote {
-                Text(note).font(T.callout).foregroundStyle(P.ink2).textSelection(.enabled)
+                Text(L(note)).font(T.callout).foregroundStyle(P.ink2).textSelection(.enabled)
             }
             if let host = state.lanHostAwaitingAllow {
                 VStack(alignment: .leading, spacing: 4) {
@@ -187,7 +190,7 @@ struct SettingsView: View {
             LabeledContent("Provider and model") {
                 HStack {
                     Picker("", selection: Binding(get: { state.provider }, set: { state.chooseModel($0) })) {
-                        ForEach(BrainLaunch.providers, id: \.name) { Text($0.name).tag($0.name) }
+                        ForEach(BrainLaunch.providers, id: \.name) { Text(L($0.name)).tag($0.name) }
                     }.labelsHidden().frame(width: 110)
                     TextField("", text: $state.model).font(T.mono).textFieldStyle(.roundedBorder).frame(width: 130)
                         .onSubmit { state.brainSettingsChanged() }
@@ -209,7 +212,7 @@ struct SettingsView: View {
         }()
         return HStack(spacing: 5) {
             Circle().fill(color).frame(width: 6, height: 6)
-            Text(text).font(T.caption).foregroundStyle(P.ink2)
+            Text(L(text)).font(T.caption).foregroundStyle(P.ink2)
         }
     }
 
@@ -262,17 +265,17 @@ struct SettingsView: View {
                         ForEach(Self.appChoices(state.privateApp), id: \.self) { Text($0).tag($0) }
                     }
                 }
-                Text(state.sendingText + ".").font(T.callout).foregroundStyle(P.ink2)
-                Text(state.captureMode == .screen
+                Text(L(state.sendingText + ".")).font(T.callout).foregroundStyle(P.ink2)
+                Text(L(state.captureMode == .screen
                      ? "Every window on the display you are using streams to the model while Freefall runs, plus the text and controls of the app you ask Freefall to use, even when another window covers it, and your voice."
-                     : "Only that app's windows are sent; everything else is blacked out, and Freefall reads and acts in that app only.")
+                     : "Only that app's windows are sent; everything else is blacked out, and Freefall reads and acts in that app only."))
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.memoryEnabled {
-                    Text(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent)
+                    Text(L(state.shownRecipients.isEmpty ? Disclosure.memoryLocal : Disclosure.memorySent))
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
                 if appNotes.answer.enabled, !appNotes.answer.apps.isEmpty {
-                    Text(Disclosure.appNotesLine(recipient: state.notesRecipient))
+                    Text(L(Disclosure.appNotesLine(recipient: state.notesRecipient)))
                         .font(T.callout).foregroundStyle(P.ink2)
                 }
             }
@@ -294,10 +297,10 @@ struct SettingsView: View {
                     PermissionsModel.open("Privacy_Accessibility")
                 }
                 if let note = ControlPermission.note() {
-                    Text(note).font(T.callout).foregroundStyle(P.ink2)
+                    Text(L(note)).font(T.callout).foregroundStyle(P.ink2)
                 }
                 if let stale = InputReadiness.staleGrantNote(granted) {
-                    Text(stale).font(T.callout).foregroundStyle(P.ink2)
+                    Text(L(stale)).font(T.callout).foregroundStyle(P.ink2)
                 }
                 permissionRow("Microphone", mic.status == .authorized,
                               button: mic.status == .notDetermined ? "Allow" : "Open") {
@@ -320,10 +323,10 @@ struct SettingsView: View {
     }
 
     func permissionRow(_ name: String, _ ok: Bool, button: String = "Open", action: @escaping () -> Void) -> some View {
-        LabeledContent(name) {
+        LabeledContent(L(name)) {
             HStack {
                 Image(systemName: ok ? "checkmark.circle.fill" : "circle").foregroundStyle(ok ? P.landed : P.ink3)
-                Button(button, action: action)
+                Button(L(button), action: action)
             }
         }
     }
@@ -343,7 +346,7 @@ struct SettingsView: View {
                         state.companion.open = s
                     }
                 }
-                if let note = state.openShortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
+                if let note = state.openShortcutNote { Text(L(note)).font(T.callout).foregroundStyle(P.cutaway) }
                 LabeledContent("Stop everything") { Keycap(text: "Esc Esc") }
                 LabeledContent("Also stop with") {
                     ShortcutRecorder(current: state.companion.stop, others: [state.companion.talk, state.companion.open],
@@ -352,7 +355,7 @@ struct SettingsView: View {
                     }
                 }
                 LabeledContent("Confirm / cancel") { HStack { Keycap(text: "Return"); Keycap(text: "Esc") } }
-                if let note = state.shortcutNote { Text(note).font(T.callout).foregroundStyle(P.cutaway) }
+                if let note = state.shortcutNote { Text(L(note)).font(T.callout).foregroundStyle(P.cutaway) }
                 Text("Esc twice always stops everything and cannot be changed. Shortcuts macOS already uses (Spotlight, screenshots, app switching and others) are refused.")
                     .font(T.callout).foregroundStyle(P.ink2)
                 if state.companion.talk != .defaultTalk {
@@ -383,11 +386,11 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(get: { state.voiceLocal }, set: { on in state.setVoiceLocal(on) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Voice stays on this Mac")
-                        Text("Your speech is turned into text by a Whisper server on this Mac (\(BrainLaunch.Voice.localURL)), never sent to a cloud service. The text of your request still goes to the model you picked. Live mode stays off while this is on, because it streams your voice to its model. Set up the server once: the README section Voice that stays on your Mac.")
+                        Text(L("Your speech is turned into text by a Whisper server on this Mac (\(BrainLaunch.Voice.localURL)), never sent to a cloud service. The text of your request still goes to the model you picked. Live mode stays off while this is on, because it streams your voice to its model. Set up the server once: the README section Voice that stays on your Mac."))
                             .font(T.callout).foregroundStyle(P.ink2)
                         if let m = LocalSpeechModel.named(state.speechModel) {
                             // The model wins over this switch, so off here does not mean Live can start.
-                            Text("\(m.name) is picked below, in Speech recognition. Live mode stays off while it is, even with this switch off.")
+                            Text(L("\(m.name) is picked below, in Speech recognition. Live mode stays off while it is, even with this switch off."))
                                 .font(T.callout).foregroundStyle(P.ink2)
                         }
                     }
@@ -396,7 +399,7 @@ struct SettingsView: View {
                     state.voiceLanguage = code
                     state.brainSettingsChanged()
                 })) {
-                    ForEach(BrainLaunch.Voice.languages, id: \.code) { Text($0.name).tag($0.code) }
+                    ForEach(BrainLaunch.Voice.languages, id: \.code) { Text(L($0.name)).tag($0.code) }
                 }
                 Text("The language you speak. It goes to speech to text and tells the model how to read your request. Applies to the brain Freefall starts.")
                     .font(T.callout).foregroundStyle(P.ink2)
@@ -465,7 +468,7 @@ struct SettingsView: View {
                 launchAtLogin = state.loginItem.isOn
                 launchNote = state.loginItem.note
             }))
-            if let launchNote { Text(launchNote).font(T.callout).foregroundStyle(P.ink2) }
+            if let launchNote { Text(L(launchNote)).font(T.callout).foregroundStyle(P.ink2) }
             Toggle(isOn: $state.updateDaily) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check for updates once a day")
@@ -495,10 +498,10 @@ struct SettingsView: View {
                 Text("Nothing remembered yet.").font(T.callout).foregroundStyle(P.ink3)
             } else {
                 ForEach(memoryContents.preferences) { e in
-                    LabeledContent("Preference") { Text(e.text).font(T.callout).lineLimit(2).textSelection(.enabled) }
+                    LabeledContent("Preference") { Text(L(e.text)).font(T.callout).lineLimit(2).textSelection(.enabled) }
                 }
                 ForEach(memoryContents.tasks) { e in
-                    LabeledContent("Task") { Text(e.text).font(T.callout).lineLimit(1).truncationMode(.middle).textSelection(.enabled) }
+                    LabeledContent("Task") { Text(L(e.text)).font(T.callout).lineLimit(1).truncationMode(.middle).textSelection(.enabled) }
                 }
             }
             Button("Clear memory") {
@@ -516,19 +519,19 @@ struct SettingsView: View {
         Section(header: FormHeader("Notes for one app")) {
             Text("Instructions the model follows in one app only, such as how to sign emails in your mail app. An app's notes are sent only with requests while that app is the one Freefall works in or the one in front, never for other apps. They never turn confirmations off.")
                 .font(T.callout).foregroundStyle(P.ink2)
-            Text(Disclosure.appNotesLine(recipient: state.notesRecipient)).font(T.callout).foregroundStyle(P.ink2)
+            Text(L(Disclosure.appNotesLine(recipient: state.notesRecipient))).font(T.callout).foregroundStyle(P.ink2)
             if !appNotes.answer.enabled {
                 Text("Notes are off in the brain's config (app_notes = false), so none are sent.")
                     .font(T.callout).foregroundStyle(P.ink3)
             }
             ForEach(appNotes.answer.appNames, id: \.self) { app in
-                LabeledContent(app) {
+                LabeledContent(L(app)) {
                     HStack(alignment: .top) {
                         VStack(alignment: .leading, spacing: 2) {
                             // Keyed by position, never by the text: two equal notes
                             // would make SwiftUI log a fault that quotes them.
                             ForEach(Array((appNotes.answer.apps[app] ?? []).enumerated()), id: \.offset) { _, line in
-                                Text(line).font(T.callout).lineLimit(2).textSelection(.enabled)
+                                Text(L(line)).font(T.callout).lineLimit(2).textSelection(.enabled)
                             }
                         }
                         Button("Remove") { removeNotesApp = app }
@@ -550,7 +553,7 @@ struct SettingsView: View {
                 }
             }
             .disabled(appNotes.working || noteApp.isEmpty || noteText.trimmingCharacters(in: .whitespaces).isEmpty)
-            if let why = appNotes.error { Text(why).font(T.callout).foregroundStyle(.red) }
+            if let why = appNotes.error { Text(L(why)).font(T.callout).foregroundStyle(.red) }
         }
         .confirmationDialog(
             "Remove all notes for \(removeNotesApp ?? "this app")?",
@@ -578,16 +581,16 @@ struct SettingsView: View {
                     DropMark(size: 36)
                     VStack(alignment: .leading) {
                         Text("Freefall").font(T.title)
-                        Text("Version \(Freefall.version). Open source, model-agnostic.").font(T.callout).foregroundStyle(P.ink2)
+                        Text(L("Version \(Freefall.version). Open source, model-agnostic.")).font(T.callout).foregroundStyle(P.ink2)
                     }
                 }
             }
             Section(header: FormHeader("Something not working?")) {
                 HStack {
                     Button("Copy a report") { reportNote = state.pasteboard.write(state.diagnosticReport()) ? "Copied" : "Could not copy" }
-                    if let reportNote { Text(reportNote).font(T.caption).foregroundStyle(P.ink2) }
+                    if let reportNote { Text(L(reportNote)).font(T.caption).foregroundStyle(P.ink2) }
                 }
-                Text(DiagnosticReport.contents).font(T.callout).foregroundStyle(P.ink2)
+                Text(L(DiagnosticReport.contents)).font(T.callout).foregroundStyle(P.ink2)
             }
         }
     }

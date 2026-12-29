@@ -1,0 +1,30 @@
+name: l10n-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Strings table, source audit and plist checks
+        run: |
+          python3 app/scripts/l10n-zh-Hans/build_strings.py --check
+          python3 app/scripts/l10n-zh-Hans/audit.py .
+          plutil -lint app/Resources/zh-Hans.lproj/Localizable.strings app/Resources/zh-Hans.lproj/InfoPlist.strings
+
+      - name: Runtime lookup regression probe
+        run: |
+          T=$(mktemp -d)
+          mkdir -p "$T/probe.app/Contents/MacOS" "$T/probe.app/Contents/Resources"
+          cp -R app/Resources/zh-Hans.lproj "$T/probe.app/Contents/Resources/"
+          swiftc -O app/scripts/l10n-zh-Hans/probe/main.swift app/Sources/FreefallCore/Localized.swift -o "$T/probe.app/Contents/MacOS/probe"
+          "$T/probe.app/Contents/MacOS/probe" | tail -1
+          "$T/probe.app/Contents/MacOS/probe" | grep -q ', 0 failed'

@@ -11,17 +11,17 @@ struct ShareConsent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(state.disclosureText)
+            Text(L(state.disclosureText))
                 .font(T.body).foregroundStyle(P.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
                 .padding(.bottom, 6)
-            Text(state.disclosureModelLine)
+            Text(L(state.disclosureModelLine))
                 .font(T.callout.weight(.medium)).foregroundStyle(P.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.bottom, state.disclosureNewLine == nil ? 10 : 4)
             if let new = state.disclosureNewLine {
-                Text(new).font(T.callout.weight(.semibold)).foregroundStyle(P.ink).padding(.bottom, 10)
+                Text(L(new)).font(T.callout.weight(.semibold)).foregroundStyle(P.ink).padding(.bottom, 10)
             }
             if state.captureMode == .app {
                 HStack(spacing: 8) {
@@ -34,9 +34,9 @@ struct ShareConsent: View {
                     .accessibilityLabel("App to share in Private mode")
                 }
                 .padding(.bottom, 6)
-                Text(state.sendingText).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
+                Text(L(state.sendingText)).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
             } else {
-                Text(Disclosure.privateModeHint).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
+                Text(L(Disclosure.privateModeHint)).font(T.callout).foregroundStyle(P.ink2).padding(.bottom, 12)
             }
             HStack(spacing: 10) {
                 Button("I understand") {
@@ -45,7 +45,7 @@ struct ShareConsent: View {
                 }
                 .buttonStyle(PrimaryButton())
                 .disabled(state.captureMode == .app && state.sharedApp == nil)
-                Button(state.captureMode == .screen ? "Use Private mode instead" : "Share the whole screen") {
+                Button(L(state.captureMode == .screen ? "Use Private mode instead" : "Share the whole screen")) {
                     state.captureMode = state.captureMode == .screen ? .app : .screen
                 }
                 .buttonStyle(LinkButton())

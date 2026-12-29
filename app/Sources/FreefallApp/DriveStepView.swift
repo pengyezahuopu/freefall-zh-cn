@@ -14,24 +14,24 @@ struct DriveStepView: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 10) {
                 DropMark(size: 28)
-                Text(DriveDefault.title).font(T.title).foregroundStyle(P.ink)
+                Text(L(DriveDefault.title)).font(T.title).foregroundStyle(P.ink)
             }
             .padding(.bottom, 14)
             ForEach(DriveDefault.lines, id: \.self) { line in
-                Text(line).font(T.body).foregroundStyle(P.ink)
+                Text(L(line)).font(T.body).foregroundStyle(P.ink)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.bottom, 6)
             }
-            Text(DriveDefault.switchHint).font(T.callout).foregroundStyle(P.ink2)
+            Text(L(DriveDefault.switchHint)).font(T.callout).foregroundStyle(P.ink2)
                 .padding(.top, 4).padding(.bottom, 16)
             HStack(spacing: 10) {
-                Button(DriveDefault.useDrive) {
+                Button(L(DriveDefault.useDrive)) {
                     state.answerDriveStep(useDrive: true)
                     done()
                 }
                 .buttonStyle(PrimaryButton())
                 .accessibilityIdentifier("freefall.drive-step.use-drive")
-                Button(DriveDefault.useBackground) {
+                Button(L(DriveDefault.useBackground)) {
                     state.answerDriveStep(useDrive: false)
                     done()
                 }

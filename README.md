@@ -1,3 +1,5 @@
+> **简体中文社区版（非官方）**：本仓库是 [Freefall](https://github.com/walidboulanouar/freefall) v0.4.0 的 macOS 简体中文汉化分支。中文说明、安装与构建方式见 **[README.zh-CN.md](README.zh-CN.md)**；英文原版与官方下载请前往上游仓库。
+
 <h1 align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/freefall-logo-dark.png">
